@@ -1,8 +1,8 @@
 import logging
 from fastapi import APIRouter, HTTPException
 
-from src.data.snapshot import NoHistoryError, load_stock
-from src.quant.errors import InsufficientDataError
+from src.services.snapshot import load_stock
+from src.quant.errors import InsufficientDataError, NoHistoryError
 from src.api.schemas import SnapshotResponse
 
 

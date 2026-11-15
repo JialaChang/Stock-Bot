@@ -8,17 +8,10 @@ import pandas_ta as pta
 
 from src.data.fetcher import StockDataFetcher
 from src.models.stock import StockSnapshot
-from src.quant.errors import InsufficientDataError
+from src.quant.errors import InsufficientDataError, NoHistoryError
 
 
 logger = logging.getLogger(__name__)
-
-
-class NoHistoryError(LookupError):
-    """The ticker has no daily data in the database."""
-    def __init__(self, ticker: str):
-        super().__init__(ticker)
-        self.ticker = ticker
 
 
 def build_snapshot(ticker: str, name: str, history_data: pd.DataFrame,

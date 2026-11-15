@@ -1,3 +1,4 @@
+"""Write path: keeps SQLite in step with Yahoo daily prices."""
 import logging
 import sqlite3
 from datetime import datetime, timedelta

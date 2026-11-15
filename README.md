@@ -32,7 +32,8 @@ stock-bot/
 │   ├── api/          # HTTP API：路由與回應模型
 │   ├── bot/          # Discord 斜線指令與 UI 元件
 │   ├── cli/          # 終端互動工具：回測與資料庫管理
-│   ├── data/         # 讀取（fetcher）、組快照（snapshot）與寫入（sync）
+│   ├── data/         # 讀取（fetcher）與寫入（sync）
+│   ├── services/     # 前端共用的流程：組快照（snapshot）、跑回測（backtest_runner）
 │   ├── quant/        # 技術指標、規則、策略與回測引擎
 │   ├── database/     # 資料庫初始化與 CRUD（SQL 放在 sql/*.sql）
 │   ├── models/       # 共用資料類別

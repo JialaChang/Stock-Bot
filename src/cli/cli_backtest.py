@@ -1,30 +1,26 @@
 import logging
 from collections.abc import Callable
-from datetime import datetime, timedelta
 
 from rich import box
 from rich.table import Table
 from rich.text import Text
 
-from src.cli.console import ask, choose, console, run_interactive, success, warn, CHANGE_STYLES, signed_style
+from src.cli.console import console, success, warn, ask, choose, run_interactive, CHANGE_STYLES, signed_style
 from src.data.fetcher import StockDataFetcher
 from src.models.trade import BacktestResult
-from src.quant.backtest import BacktestEngine, PERIOD_DAYS
-from src.quant.errors import InsufficientDataError
-from src.quant.strategy import Strategy, RSIStrategy, EMAStrategy, gated_strategy, voting_strategy
+from src.quant.errors import InsufficientDataError, NoHistoryError
+from src.quant.strategy import Strategy
+from src.services.backtest_runner import PERIOD_DAYS, STRATEGIES, run_backtest
 from src.utils.reports import export_backtest_html, summary_rows
 
 
 StrategyChoice = tuple[str, Callable[[], Strategy]]  # (label, factory)
 
-STRATEGIES: dict[str, StrategyChoice] = {
-    "1": ("RSI", RSIStrategy),
-    "2": ("EMA", EMAStrategy),
-    "3": ("Gated", gated_strategy),
-    "4": ("Vote", voting_strategy),
-}
+STRATEGY_KEYS: dict[str, StrategyChoice] = {str(i): item for i, item in enumerate(STRATEGIES.items(), start=1)}
 ALL_STRATEGIES = "a"
 COMMON_PERIODS = ["6mo", "1y", "3y", "5y", "10y"]  # Keys 1-5; the rest via [m]ore
+if unknown := set(COMMON_PERIODS) - PERIOD_DAYS.keys():
+    raise ValueError(f"COMMON_PERIODS has periods not in PERIOD_DAYS: {sorted(unknown)}")
 MORE_PERIODS = "m"
 
 
@@ -80,9 +76,9 @@ def _choose_ticker() -> StockDataFetcher:
 
 
 def _choose_strategies() -> list[StrategyChoice]:
-    options = {key: label for key, (label, _) in STRATEGIES.items()} | {ALL_STRATEGIES: "all"}
+    options = {key: label for key, (label, _) in STRATEGY_KEYS.items()} | {ALL_STRATEGIES: "all"}
     choice = choose("Strategy", options)
-    return list(STRATEGIES.values()) if choice == ALL_STRATEGIES else [STRATEGIES[choice]]
+    return list(STRATEGY_KEYS.values()) if choice == ALL_STRATEGIES else [STRATEGY_KEYS[choice]]
 
 
 def _choose_period() -> str:
@@ -103,18 +99,14 @@ def _choose_next() -> str:
 
 def _run_strategies(fetcher: StockDataFetcher, strategies: list[StrategyChoice],
                     period: str) -> list[tuple[str, BacktestResult]]:
-    period_days = PERIOD_DAYS[period]
-    start = datetime.now() - timedelta(days=period_days)
     results = []
     for label, make_strategy in strategies:
-        engine = BacktestEngine(make_strategy())
         # Fetched per strategy, so each run sees exactly what a single-strategy run would
-        data = fetcher.fetch_historical_data(days=engine.required_history_days(period_days))
-        if data.empty:
+        try:
+            results.append((label, run_backtest(fetcher, make_strategy, period)))
+        except NoHistoryError:
             warn(f"No historical data found for '{fetcher.ticker}'...")
             return []
-        try:
-            results.append((label, engine.run(fetcher.ticker, data, start=start)))
         except InsufficientDataError as e:
             warn(f"{label}: {e}")
     return results

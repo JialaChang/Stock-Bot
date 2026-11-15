@@ -4,7 +4,7 @@ from datetime import datetime
 import pandas as pd
 import pytest
 
-from src.data.snapshot import build_snapshot
+from src.services.snapshot import build_snapshot
 from src.quant.errors import InsufficientDataError
 from tests.conftest import make_ohlcv
 

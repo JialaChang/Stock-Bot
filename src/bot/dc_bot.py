@@ -2,15 +2,12 @@ import discord
 from discord.ext import commands
 import os
 import logging
-from datetime import datetime, timedelta
 from dotenv import load_dotenv
 import asyncio
 
-from src.data.snapshot import NoHistoryError, load_stock
-from src.data.fetcher import StockDataFetcher
-from src.quant.backtest import BacktestEngine, PERIOD_DAYS
-from src.quant.strategy import RSIStrategy, EMAStrategy, gated_strategy, voting_strategy
-from src.quant.errors import InsufficientDataError
+from src.services.backtest_runner import PERIOD_DAYS, STRATEGIES, load_backtest
+from src.services.snapshot import load_stock
+from src.quant.errors import InsufficientDataError, NoHistoryError
 from src.utils.visualizer import generate_history_chart, generate_intraday_chart, generate_backtest_chart
 from src.bot.dc_bot_view import send_stock_response, send_backtest_response
 
@@ -32,9 +29,9 @@ if not GUILD:
     logger.info("GUILD_ID not found in environment variables")
 
 
-STRATEGIES = {"RSI": RSIStrategy, "EMA": EMAStrategy,
-              "Gated": gated_strategy, "Vote": voting_strategy}
 BOT_PERIODS = ["1mo", "3mo", "6mo", "1y", "2y", "3y", "5y", "10y"]
+if unknown := set(BOT_PERIODS) - PERIOD_DAYS.keys():
+    raise ValueError(f"BOT_PERIODS has periods not in PERIOD_DAYS: {sorted(unknown)}")
 
 
 class StockBot(commands.Bot):
@@ -106,24 +103,8 @@ async def backtest_stock(interaction: discord.Interaction, ticker: str, strategy
     await interaction.response.defer()
 
     try:
-        fetcher = await asyncio.to_thread(StockDataFetcher, ticker)
-        stock_name = await asyncio.to_thread(fetcher.fetch_stock_name)
-        stock_ticker = fetcher.ticker
-
-        engine = BacktestEngine(STRATEGIES[strategy.value]())
-
-        period_days = PERIOD_DAYS[period.value]
-        start = datetime.now() - timedelta(days=period_days)
-        data = await asyncio.to_thread(
-            fetcher.fetch_historical_data, days=engine.required_history_days(period_days)
-        )
-        if data.empty:
-            await interaction.followup.send(f"Could not retrieve historical data for `{stock_ticker}`...\n"
-                                            "> Please check that the ticker is correct, or the stock may not be in the database yet")
-            logger.warning(f"Failed to retrieve data for '{stock_ticker}'...")
-            return
-
-        result = await asyncio.to_thread(engine.run, stock_ticker, data, start)
+        stock_name, result = await load_backtest(ticker, strategy.value, period.value)
+        stock_ticker = result.ticker
 
         chart_buffer = await asyncio.to_thread(generate_backtest_chart, stock_ticker, result)
         chart_bytes = chart_buffer.getvalue()
@@ -132,6 +113,9 @@ async def backtest_stock(interaction: discord.Interaction, ticker: str, strategy
         await send_backtest_response(interaction, result, stock_name, strategy.name, chart_bytes)
         logger.info(f"Backtest result for '{stock_ticker}' sent successfully!")
 
+    except NoHistoryError as e:
+        await interaction.followup.send(f"Could not retrieve historical data for `{e.ticker}`...\n"
+                                        "> Please check that the ticker is correct, or the stock may not be in the database yet")
     except InsufficientDataError as e:
         logger.warning(f"Insufficient data to backtest '{ticker}': {e}")
         await interaction.followup.send(f"Cannot backtest `{ticker}` over {period.value}...\n> {e}")

@@ -215,7 +215,6 @@ classDiagram
 
     class backtest_module {
         <<Module: quant/backtest>>
-        +dict~str_int~ PERIOD_DAYS
         +int INITIAL_CAPITAL
         +float STOP_LOSS
         +history_window(data, i, lookback) DataFrame
@@ -284,7 +283,6 @@ classDiagram
     class dc_bot {
         <<Module: bot/dc_bot>>
         +commands.Bot bot
-        +dict~str_type~ STRATEGIES
         +list~str~ BOT_PERIODS
         +stock_command(interaction, ticker)
         +backtest_stock(interaction, ticker, strategy, period)
@@ -337,6 +335,13 @@ classDiagram
     class snapshot {
         <<見「資料存取與排程腳本」圖>>
     }
+    class backtest_runner {
+        <<Module: services/backtest_runner>>
+        +dict~str_type~ STRATEGIES
+        +dict~str_int~ PERIOD_DAYS
+        +run_backtest(fetcher, make_strategy, period) BacktestResult
+        +load_backtest(ticker, strategy, period) tuple
+    }
     class strategy_module {
         <<見「技術分析與回測引擎」圖>>
     }
@@ -353,13 +358,14 @@ classDiagram
         <<見「資料模型」圖>>
     }
 
-    dc_bot --> StockDataFetcher : 實例化（回測）
+    dc_bot --> backtest_runner : load_backtest()
+    backtest_runner --> StockDataFetcher : 取日線
+    backtest_runner --> BacktestEngine : 執行回測
     dc_bot --> snapshot : load_stock()
     dc_bot --> visualizer : 繪製圖表
     visualizer --> indicator : 計算均線
     dc_bot --> dc_bot_view : 送出回覆
-    dc_bot --> BacktestEngine : 執行回測
-    dc_bot --> strategy_module : STRATEGIES 對照表
+    backtest_runner --> strategy_module : STRATEGIES 對照表
     dc_bot_view --> ChartToggleView : 實例化
     dc_bot_view ..> StockSnapshot : 讀取
     dc_bot_view ..> BacktestResult : 讀取
@@ -479,7 +485,7 @@ classDiagram
 
 ## 7. 資料存取與排程腳本 (`src/data/`、`scripts/`)
 
-`fetcher` 負責讀取，`snapshot` 在它之上組出 Bot 與 API 共用的快照，`sync` 負責寫入行情。兩支回補腳本透過 `sync` 寫入，`seed_stocks` 則直接寫入股票清單。
+`fetcher` 負責讀取，`sync` 負責寫入行情；服務層的 `snapshot` 在 `fetcher` 之上組出 Bot 與 API 共用的快照（一併列在此圖）。兩支回補腳本透過 `sync` 寫入，`seed_stocks` 則直接寫入股票清單。
 
 ```mermaid
 classDiagram
@@ -499,13 +505,13 @@ classDiagram
     }
 
     class snapshot {
-        <<Module: data/snapshot>>
+        <<Module: services/snapshot>>
         +load_stock(ticker) tuple
         +build_snapshot(ticker, name, history_data, intraday_data, latest_time) StockSnapshot
     }
 
     class NoHistoryError {
-        <<Exception>>
+        <<Exception: quant/errors>>
         +str ticker
     }
 

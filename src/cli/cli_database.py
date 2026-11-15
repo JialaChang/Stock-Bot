@@ -6,9 +6,9 @@ from rich import box
 from rich.table import Table
 from rich.text import Text
 
-from src.cli.console import ask, choose, console, run_interactive, success, warn, CHANGE_STYLES, signed_style
+from src.cli.console import console, success, warn, ask, choose, run_interactive, CHANGE_STYLES, signed_style
 from src.data.fetcher import StockDataFetcher
-from src.database.database import delete_stock, get_daily_prices, get_stock, init_database, insert_stock
+from src.database.database import init_database, insert_stock, delete_stock, get_stock, get_daily_prices
 from src.models.stock import format_change
 from src.utils.html_page import fmt_num, fmt_int
 from src.utils.reports import export_prices_html, price_change_classes

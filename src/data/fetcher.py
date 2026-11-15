@@ -181,33 +181,3 @@ class StockDataFetcher:
             logger.error(f"Failed to get data statistics for '{self.ticker}': {e}")
 
         return {"total_records": 0, "earliest_date": None, "latest_date": None}
-
-    def _debug_info(self) -> dict:
-        hist_data = self.fetch_historical_data()
-        intra_data = self.fetch_intraday_data()
-        data_count = self.get_data_range()
-        print("-" * 50)
-
-        return {
-            "Ticker": self.ticker,
-            "Name": self.fetch_stock_name(),
-            "In database": self.stock_exists(),
-            "DB total records": data_count["total_records"],
-            "DB date range": f"{data_count['earliest_date']} ~ {data_count['latest_date']}",
-            "Historical rows": len(hist_data),
-            "Intraday rows": len(intra_data),
-        }
-
-
-if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO)
-    while True:
-        print("-" * 50)
-        ticker = input("Enter the ticker (-1 to exit): ")
-        print("-" * 50)
-        if ticker == "-1":
-            break
-        s = StockDataFetcher(ticker)
-        debug_report = s._debug_info()
-        for key, value in debug_report.items():
-            print(f"╎ {key}: {value}")

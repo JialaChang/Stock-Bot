@@ -12,15 +12,6 @@ INITIAL_CAPITAL = 100_000
 STOP_LOSS = 0.15
 MIN_BACKTEST_ROWS = 2  # Fewer usable rows than this cannot produce a signal and a fill
 
-# Backtest periods in calendar days
-PERIOD_DAYS = {
-    "1mo": 30, "2mo": 60, "3mo": 90, "4mo": 120, "5mo": 150, "6mo": 180,
-    "7mo": 210, "8mo": 240, "9mo": 270, "10mo": 300, "11mo": 330, "12mo": 360,
-    "1y": 365, "2y": 730, "3y": 1095, "4y": 1460, "5y": 1825,
-    "6y": 2190, "7y": 2555, "8y": 2920, "9y": 3285, "10y": 3650,
-    "max": 36500,
-}
-
 
 def history_window(data: pd.DataFrame, i: int, lookback: int | None) -> pd.DataFrame:
     """At most `lookback` rows ending at bar `i` (None: everything up to `i`).
