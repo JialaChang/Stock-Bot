@@ -1,4 +1,5 @@
 """Backfill 10 years of prices for the seeded stocks. Run after seed_stocks; safe to rerun."""
+import sys
 import time
 import logging
 
@@ -7,7 +8,7 @@ from src.data.sync import download_ohlcv, extract_ticker_frame, records_from_fra
 
 
 logging.getLogger('yfinance').setLevel(logging.CRITICAL)
-logging.basicConfig(level=logging.INFO, format='%(asctime)s [%(levelname)s] %(message)s')
+logging.basicConfig(level=logging.INFO, format='%(asctime)s [%(levelname)s] %(message)s', stream=sys.stdout)
 logger = logging.getLogger(__name__)
 
 CHUNK_SIZE = 50

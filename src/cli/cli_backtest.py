@@ -1,3 +1,4 @@
+import sys
 import logging
 from collections.abc import Callable
 
@@ -150,5 +151,5 @@ def main() -> None:
 
 def run() -> None:
     """Entry point, launched from `python src/quant/backtest.py`."""
-    logging.basicConfig(level=logging.WARNING)
+    logging.basicConfig(level=logging.WARNING, stream=sys.stdout)
     run_interactive(main)

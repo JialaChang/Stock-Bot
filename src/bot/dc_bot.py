@@ -1,6 +1,7 @@
 import discord
 from discord.ext import commands
 import os
+import sys
 import logging
 from dotenv import load_dotenv
 import asyncio
@@ -125,9 +126,10 @@ async def backtest_stock(interaction: discord.Interaction, ticker: str, strategy
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO)
+    logging.basicConfig(level=logging.INFO, format='%(asctime)s [%(levelname)s] %(name)s: %(message)s', stream=sys.stdout)
     try:
         logger.info("Starting Discord bot...")
-        bot.run(TOKEN)
+        # log_handler=None: discord.py's own handler would print every record a second time
+        bot.run(TOKEN, log_handler=None)
     except Exception as e:
         logger.error(f"Discord bot Error : {e}")

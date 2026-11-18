@@ -1,3 +1,4 @@
+import sys
 import logging
 from datetime import date
 
@@ -165,5 +166,5 @@ def main() -> None:
 
 def run() -> None:
     """Entry point, launched from `python src/database/database.py`."""
-    logging.basicConfig(level=logging.INFO)
+    logging.basicConfig(level=logging.INFO, stream=sys.stdout)
     run_interactive(main)

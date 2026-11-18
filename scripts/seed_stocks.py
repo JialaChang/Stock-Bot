@@ -1,4 +1,5 @@
 """Seed the stock list (TW, US, indices). Run first, before historical_backfill."""
+import sys
 import sqlite3
 import twstock
 import pandas as pd
@@ -7,7 +8,7 @@ import logging
 from src.database.database import connect_db, init_database, load_sql
 
 
-logging.basicConfig(level=logging.INFO, format='%(asctime)s [%(levelname)s] %(message)s')
+logging.basicConfig(level=logging.INFO, format='%(asctime)s [%(levelname)s] %(message)s', stream=sys.stdout)
 logger = logging.getLogger(__name__)
 
 
